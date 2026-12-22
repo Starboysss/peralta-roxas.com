@@ -70,10 +70,7 @@ function loadDB() {
   }
   saveDB();
 }
-
-function saveDB() {
-  localStorage.setItem('peralta_roxas_db', JSON.stringify(DB));
-}
+function saveDB() { localStorage.setItem('peralta_roxas_db', JSON.stringify(DB)); }
 
 function logAction(action, desc) {
   DB.logs.unshift({ time: new Date().toISOString(), user: currentUser?.username || 'system', action, desc });
@@ -633,13 +630,154 @@ function closeModal() {
 }
 
 // ==========================================
+// FLUID PARTICLES (Simplex Noise, No Seam)
+// ==========================================
+function createNoise() {
+  const perm = [
+    151,160,137,91,90,15,131,13,201,95,96,53,194,233,7,225,140,36,103,30,69,142,8,99,37,240,21,10,23,190,6,148,247,120,
+    234,75,0,26,197,62,94,252,219,203,117,35,11,32,57,177,33,88,237,149,56,87,174,20,125,136,171,168,68,175,74,165,71,
+    134,139,48,27,166,77,146,158,231,83,111,229,122,60,211,133,230,220,105,92,41,55,46,245,40,244,102,143,54,65,25,63,161,
+    1,216,80,73,209,76,132,187,208,89,18,169,200,196,135,130,116,188,159,86,164,100,109,198,173,186,3,64,52,217,226,250,
+    124,123,5,202,38,147,118,126,255,82,85,212,207,206,59,227,47,16,58,17,182,189,28,42,223,183,170,213,119,248,152,2,44,
+    154,163,70,221,153,101,155,167,43,172,9,129,22,39,253,19,98,108,110,79,113,224,232,178,185,112,104,218,246,97,228,251,34,
+    242,193,238,210,144,12,191,179,162,241,81,51,145,235,249,14,239,107,49,192,214,31,181,199,106,157,184,84,204,176,115,121,
+    50,45,127,4,150,254,138,236,205,93,222,114,67,29,24,72,243,141,128,195,78,66,215,61,156,180
+  ];
+  const p = new Array(512);
+  for (let i = 0; i < 256; i++) p[256 + i] = p[i] = perm[i];
+  const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+  const lerp = (t, a, b) => a + t * (b - a);
+  const grad = (h, x, y, z) => {
+    const hh = h & 15;
+    const u = hh < 8 ? x : y;
+    const v = hh < 4 ? y : (hh === 12 || hh === 14 ? x : z);
+    return ((hh & 1) === 0 ? u : -u) + ((hh & 2) === 0 ? v : -v);
+  };
+  return {
+    simplex3(x, y, z) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z;
+      const B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(w,
+        lerp(v,
+          lerp(u, grad(p[AA], x, y, z), grad(p[BA], x - 1, y, z)),
+          lerp(u, grad(p[AB], x, y - 1, z), grad(p[BB], x - 1, y - 1, z))
+        ),
+        lerp(v,
+          lerp(u, grad(p[AA + 1], x, y, z - 1), grad(p[BA + 1], x - 1, y, z - 1)),
+          lerp(u, grad(p[AB + 1], x, y - 1, z - 1), grad(p[BB + 1], x - 1, y - 1, z - 1))
+        )
+      );
+    }
+  };
+}
+
+function initFluidParticles() {
+  const canvas = document.getElementById('fluid-particles-canvas');
+  const panel = document.getElementById('brand-panel');
+  if (!canvas || !panel) return;
+  const ctx = canvas.getContext('2d', { alpha: true });
+  if (!ctx) return;
+
+  const noise = createNoise();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let w = 0, h = 0;
+  function resize() {
+    const rect = panel.getBoundingClientRect();
+    w = rect.width;
+    h = rect.height;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+
+  const COUNT = 900;
+  const particles = Array.from({ length: COUNT }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    px: 0, py: 0,
+    r: Math.random() * 1.4 + 0.4,
+    phase: Math.random() * Math.PI * 2,
+  }));
+
+  let raf = null;
+  let running = true;
+
+  function draw(time) {
+    if (!running) return;
+    const t = (time || performance.now()) * 0.00015;
+
+    // CLEAR each frame — CSS animated gradient shows through, no dark seam/trails box
+    ctx.clearRect(0, 0, w, h);
+
+    for (const pt of particles) {
+      pt.px = pt.x;
+      pt.py = pt.y;
+
+      // Smooth fluid field using Simplex 3D noise
+      const n = noise.simplex3(pt.x * 0.0022, pt.y * 0.0022, t);
+      const angle = n * Math.PI * 2.5 + pt.phase * 0.2;
+      const speed = 0.55;
+      pt.x += Math.cos(angle) * speed;
+      pt.y += Math.sin(angle) * speed;
+
+      // Wrap with padding
+      if (pt.x < -10) pt.x = w + 10;
+      if (pt.x > w + 10) pt.x = -10;
+      if (pt.y < -10) pt.y = h + 10;
+      if (pt.y > h + 10) pt.y = -10;
+
+      // Soft glowing trail line
+      const opacity = 0.28 + 0.22 * Math.sin(t * 3 + pt.phase);
+      ctx.strokeStyle = `rgba(186, 230, 253, ${opacity * 0.55})`;
+      ctx.lineWidth = pt.r * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(pt.px, pt.py);
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+
+      // Particle head
+      ctx.fillStyle = `rgba(224, 242, 254, ${opacity})`;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    raf = requestAnimationFrame(draw);
+  }
+
+  raf = requestAnimationFrame(draw);
+
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+    } else {
+      if (!running) {
+        running = true;
+        raf = requestAnimationFrame(draw);
+      }
+    }
+  });
+}
+
+// ==========================================
 // INIT
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   loadDB();
   lucide.createIcons();
 
-  // Dropdowns
+  const yr = document.getElementById('year');
+  if (yr) yr.textContent = new Date().getFullYear();
+
   document.getElementById('notif-btn').onclick = (e) => {
     e.stopPropagation();
     const menu = document.getElementById('notif-menu');
@@ -655,33 +793,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-menu').classList.add('hidden');
   });
 
-  // Check saved session
   const saved = localStorage.getItem('peralta_roxas_user');
   if (saved) {
     const found = DB.users.find(u => u.username === saved);
     if (found) { currentUser = found; enterApp(); }
   }
 
-  // Fluid particles on login
-  const canvas = document.getElementById('fluid-particles-canvas');
-  if (canvas) {
-    const ctx = canvas.getContext('2d');
-    const panel = document.getElementById('brand-panel');
-    const resize = () => { canvas.width = panel.clientWidth; canvas.height = panel.clientHeight; };
-    resize(); window.addEventListener('resize', resize);
-    const particles = Array.from({length: 800}, () => ({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: Math.random()*1.5+0.5 }));
-    function draw() {
-      ctx.fillStyle = 'rgba(15,37,68,0.15)';
-      ctx.fillRect(0,0,canvas.width,canvas.height);
-      particles.forEach(p => {
-        p.x += Math.sin(Date.now()*0.0002 + p.y)*0.5;
-        p.y -= 0.3;
-        if (p.y < 0) p.y = canvas.height;
-        ctx.fillStyle = 'rgba(186,230,253,0.35)';
-        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
-      });
-      requestAnimationFrame(draw);
-    }
-    draw();
-  }
+  initFluidParticles();
 });

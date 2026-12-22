@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peralta-Roxas Dental Clinic Management System</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {50:'#eff8ff',100:'#dbeefe',200:'#bfe2fe',300:'#93d0fd',400:'#60b4fa',500:'#3b97f6',600:'#1f7ae8',700:'#1a63d0',800:'#1c51a8',900:'#1c4685',950:'#12294d'},
+            navy: '#0f2544'
+          },
+          fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','sans-serif'] },
+          boxShadow: { card: '0 1px 2px rgba(16,24,40,.06), 0 10px 28px -14px rgba(16,24,40,.25)' }
+        }
+      }
+    }
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    body { font-family: Inter, sans-serif; }
+    .fade-in { animation: fadeIn .3s ease both; }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: none; } }
+    .animated-gradient {
+      background: linear-gradient(-45deg, #1c4685, #0f2544, #1a63d0, #3b97f6);
+      background-size: 300% 300%;
+      animation: gradientShift 12s ease infinite;
+    }
+    @keyframes gradientShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+    #fluid-particles-canvas { mix-blend-mode: screen; }
+    @media print {
+      .no-print { display: none !important; }
+      aside, header { display: none !important; }
+      body { background: #fff !important; }
+      main { padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden bg-slate-50 text-navy">
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="h-screen w-screen grid lg:grid-cols-2">
+    <div id="brand-panel" class="animated-gradient relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <canvas id="fluid-particles-canvas" class="absolute inset-0 z-0 h-full w-full pointer-events-none"></canvas>
+      <div class="relative z-10 flex items-center gap-4">
+        <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white p-1.5 shadow-sm">
+          <i data-lucide="sparkles" class="h-8 w-8 text-primary-700"></i>
+        </div>
+        <div>
+          <p class="text-lg font-extrabold leading-tight">Peralta-Roxas</p>
+          <p class="text-xs text-primary-200">Dentist & Dental Office</p>
+        </div>
+      </div>
+      <div class="relative z-10 max-w-md">
+        <h2 class="text-4xl font-extrabold leading-[1.15]">Complete care,<br>beautifully managed.</h2>
+        <p class="mt-6 text-sm text-primary-100/85">Serving the community since July 2001. Providing comprehensive oral healthcare for over two decades.</p>
+      </div>
+      <div class="relative z-10 text-xs text-primary-200/70">
+        <p>2F VPG Building, Brgy. San Agustin, Trece Martires, Philippines</p>
+        <p class="mt-1">0929 236 4109</p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-center bg-slate-50 p-6 sm:p-12">
+      <div class="w-full max-w-sm">
+        <h1 class="text-2xl font-extrabold tracking-tight text-navy">Welcome back</h1>
+        <p class="mt-1.5 text-sm text-slate-500">Sign in to your clinic workspace.</p>
+
+        <div id="login-error" class="hidden mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+          Invalid username or password.
+        </div>
+
+        <form id="login-form" class="mt-7 space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">Username</label>
+            <input id="login-username" type="text" required autofocus class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+            <input id="login-password" type="password" required class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+          </div>
+          <button type="submit" class="w-full rounded-xl bg-primary-700 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-800 transition">Sign in</button>
+        </form>
+
+        <div class="mt-8 rounded-xl bg-slate-100 p-3 text-xs text-slate-500">
+          <p class="font-bold text-slate-700 mb-1">Static Demo Accounts:</p>
+          <p>admin / clinic12345</p>
+          <p>dentist / clinic12345</p>
+          <p>reception / clinic12345</p>
+          <p>hr / clinic12345</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="app-view" class="hidden h-screen w-screen flex overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-64 shrink-0 bg-gradient-to-b from-primary-900 via-primary-900 to-primary-950 text-white flex flex-col transition-all duration-300">
+      <div class="flex items-center gap-3 px-5 py-5">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-sm">
+          <i data-lucide="sparkles" class="h-5 w-5 text-primary-700"></i>
+        </div>
+        <div>
+          <p class="text-sm font-bold leading-tight">Peralta-Roxas</p>
+          <p class="text-[11px] text-primary-200">Dental Clinic</p>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="mt-2 flex-1 space-y-1 px-3 pb-6 overflow-y-auto"></nav>
+
+      <div class="border-t border-white/10 p-4">
+        <div class="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+          <p id="sidebar-user" class="text-xs font-semibold text-white"></p>
+          <p id="sidebar-role" class="mt-0.5 text-[11px] text-primary-200"></p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <!-- Topbar -->
+      <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200/80 bg-white/80 px-6 py-3 backdrop-blur-md">
+        <form id="global-search-form" class="relative hidden flex-1 max-w-md sm:block">
+          <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+          <input id="global-search-input" type="search" placeholder="Search patients, records, invoices…" class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-sky-400 focus:bg-white">
+        </form>
+
+        <div class="ml-auto flex items-center gap-2">
+          <div class="relative">
+            <button id="notif-btn" class="relative grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100">
+              <i data-lucide="bell" class="h-5 w-5"></i>
+              <span class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+            </button>
+            <div id="notif-menu" class="hidden absolute right-0 mt-2 w-80 rounded-2xl border border-slate-100 bg-white p-2 shadow-card"></div>
+          </div>
+
+          <div class="relative">
+            <button id="profile-btn" class="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-slate-100">
+              <span id="topbar-avatar" class="grid h-9 w-9 place-items-center rounded-full bg-primary-600 text-sm font-bold text-white">SA</span>
+              <span class="hidden text-left sm:block">
+                <span id="topbar-name" class="block text-sm font-semibold leading-tight text-navy"></span>
+                <span id="topbar-role" class="block text-[11px] text-slate-500"></span>
+              </span>
+              <i data-lucide="chevron-down" class="h-4 w-4 text-slate-400"></i>
+            </button>
+            <div id="profile-menu" class="hidden absolute right-0 mt-2 w-56 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-card">
+              <button onclick="logout()" class="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50">
+                <i data-lucide="log-out" class="h-4 w-4"></i> Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Content -->
+      <main id="main-content" class="flex-1 overflow-y-auto p-6"></main>
+    </div>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/40 backdrop-blur-sm p-4"></div>
+
+  <!-- Toast -->
+  <div id="toast-root" class="fixed right-4 top-4 z-[60] flex flex-col gap-2"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
